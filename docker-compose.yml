@@ -1,0 +1,41 @@
+
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────
+#  AstraOS V1 — Local Development Services
+#
+#  Currently runs:
+#    - PostgreSQL (required by FastAPI backend)
+#
+#  Future versions will add:
+#    - Redis (caching + pub/sub)
+#    - AstraOS Core node (V2, for drone comms)
+#    - Zenoh router (V2)
+# ─────────────────────────────────────────────────────────
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: astraos_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-astraos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-astraos_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-astraos}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d   # seed scripts run on first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-astraos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+    driver: local
+
